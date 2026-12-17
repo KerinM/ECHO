@@ -14,6 +14,7 @@ namespace Echo.Interactions
 
         /// <summary>Mensaje contextual que se muestra al estar en la zona.</summary>
         public virtual string PromptText => promptText;
+        public virtual float PreparationSeconds => 0f;
 
         /// <summary>Indica si en este momento se puede interactuar.</summary>
         public virtual bool CanInteract(GameObject interactor) => true;

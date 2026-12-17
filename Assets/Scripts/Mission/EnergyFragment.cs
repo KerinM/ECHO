@@ -14,6 +14,10 @@ namespace Echo.Mission
         [Tooltip("Identificador único: fragment_1, fragment_2, fragment_3.")]
         [SerializeField] private string fragmentId = "fragment_1";
         [SerializeField] private MissionManager mission;
+        [SerializeField] private InteractionLock collectionLock;
+        public bool IsGuarded => collectionLock != null && collectionLock.IsLocked;
+        public override float PreparationSeconds => IsGuarded ? 0f : 0.14f;
+        public override string PromptText => IsGuarded ? collectionLock.LockedPrompt : base.PromptText;
 
         [Header("Animación")]
         [Tooltip("Objeto hijo que gira y flota (el cristal).")]
@@ -75,7 +79,7 @@ namespace Echo.Mission
 
         public override void Interact(GameObject interactor)
         {
-            if (collected) return;
+            if (collected || IsGuarded || !CanInteract(interactor)) return;
             if (!mission.CollectFragment(fragmentId)) return;
 
             collected = true;

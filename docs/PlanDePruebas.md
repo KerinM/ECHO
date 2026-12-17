@@ -137,6 +137,24 @@ Añadir entre paréntesis la evidencia: captura, mensaje de consola, posición o
 | P-32 | CA-16 | Recoger un fragmento, usar un portal, activar el núcleo con 3 fragmentos y reiniciar. | Suena un efecto por cada evento (fragmento, portal, núcleo, victoria) y un clic al pulsar el botón de reinicio. | |
 | P-33 | CA-16 | Escuchar la música y el ambiente al inicio, de noche, y tras reiniciar la partida. | Música y ambiente en loop a volumen suave; el ambiente varía con la noche y la música no se corta al reiniciar. | |
 
+### Casos de la ampliación aprobada
+
+La primera versión pasó 39 comprobaciones; el pulido posterior pasó 46, descritas en PulidoJugabilidad.md.
+Estas filas quedan pendientes de confirmación del usuario; las pruebas automáticas no equivalen a un recorrido manual.
+
+| ID | Acción | Resultado esperado | Resultado real |
+|---|---|---|---|
+| CH-01 | Saltar con Espacio desde el suelo y volver a pulsarlo en el aire. | Un salto de 1.6 m, coste 12 y sin doble salto; aterriza sin atravesar techos. | |
+| CH-02 | Correr hasta agotar estamina y descansar. | Consume 18/s, permite caminar al agotarse y recupera 22/s tras 1 s; carrera disponible de nuevo al 25 %. | |
+| CH-03 | Recorrer la ruta A, saltar obstáculos y zonas rojas. | Hay paso hasta Fragment_1; trampas dañan en el suelo y se evitan al saltar. | |
+| CH-04 | Intentar recoger Fragment_2/3 antes de derrotar a su guardián. | Se muestra la condición y no aumenta el contador. | |
+| CH-05 | Atacar de frente, fuera de alcance, detrás y a través de una pared. | Solo impactos frontales visibles dentro del alcance; 25 de daño y coste 20 por ataque aceptado. | |
+| CH-06 | Acercarse, esquivar el aviso naranja y alejarse del guardián. | Persigue cerca de su zona, no golpea fuera de alcance/visibilidad y vuelve a su puesto. | |
+| CH-07 | Llegar a cero de vida en A y B con fragmentos recogidos. | Reaparece en su región con recursos completos, conserva fragmentos/guardianes vencidos y recupera el control. | |
+| CH-08 | Herirse, esperar y acercarse al núcleo; recibir otro impacto durante la espera. | Espera de 2 s desde el último daño; recuperación base de 12/s y bonificación de 18/s dentro de 6 m del núcleo, sin superar 100. | |
+| CH-09 | Completar misión y reiniciar desde el panel. | Victoria bloquea salto/ataque; reinicio restaura misión y guardianes, sin duplicar ni reiniciar la fuente musical. | |
+| CH-10 | Repetir recorrido y combate en el ejecutable Windows. | Controles, HUD, portales y misión completos, sin errores y con rendimiento medido. | |
+
 ## 8. Observaciones y pendientes
 
 - La escena contiene `Test_Wall`, `Test_Step` y `Test_Tall`. La Fase 7 pedía eliminarlos; no se modifican en esta tarea. Si el enunciado exige su ausencia, deben registrarse como fallo o limpiarse en una tarea aparte.
@@ -146,9 +164,19 @@ Añadir entre paréntesis la evidencia: captura, mensaje de consola, posición o
 - El asset `PC_RPAsset` limita las luces adicionales por objeto a 4, aunque `AGENTS.md` recomiende mantener menos de 8 luces cerca del jugador. Para la prueba P-20 se usa el valor real del asset.
 - No hay mediciones de rendimiento en el repositorio. Cualquier cifra debe obtenerse con Stats y guardarse como evidencia antes de citarla.
 - Los bloques de pulido 1, 3, 5 y 7 (`BuildCliffDressing`, `StarField`/`AmbientParticles`/`Setup Ambience`, etapa 2 de `Setup Player Character`, `ObjectiveBeacon`/`Setup Credits`/reloj F1) están escritos pero sin verificar en Unity; los casos P-25 a P-30 dependen de ejecutar sus herramientas primero.
-- El bloque 6 (audio) no está implementado aún: los casos P-31 a P-33 deben marcarse `BLOQUEADO` o `N/A` hasta entonces, sin inventar resultados.
+- El bloque 6 tiene diez clips importados y Setup Audio aplicado y guardado (2026-11-28). El agente observó un arranque en Play Mode sin errores en Console y un AmbientAudio en DontDestroyOnLoad. P-31 a P-33 siguen pendientes de pruebas auditivas, eventos y reinicio; no se completan resultados reales sin confirmación del usuario. Consultar docs/PulidoPendiente.md.
 
 ## 9. Registro de ejecución
+
+Casos adicionales de presentación (ver MejoraPresentacion.md). Resultado real reservado a confirmación del usuario.
+
+| ID | Acción | Resultado esperado | Resultado real |
+|---|---|---|---|
+| ART-01 | Recoger con E y repetir pulsación rápidamente. | Gesto previo y una sola recogida; contador, efecto y sonido sincronizados. | |
+| ART-02 | Recorrer límites A/B de día y de noche. | Fondo continuo con relieve, sin bloques suspendidos ni salida por los bordes. | |
+| ART-03 | Abrir ayuda con H en resolución final. | Título, objetivo, controles y créditos legibles y sin inversión. | |
+| ART-04 | Usar ambos portales. | Marco y energía animados, mismos requisitos y viajes con fundido y control recuperado. | |
+| ART-05 | Revisar vegetación y rocas de cerca; recorrer el juego. | Formas orgánicas, colores naturales y rendimiento medido a resolución final. | |
 
 | Fecha | Ejecutor | Equipo / versión | Resultado global | Evidencia |
 |---|---|---|---|---|

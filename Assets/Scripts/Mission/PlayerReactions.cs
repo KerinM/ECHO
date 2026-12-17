@@ -28,6 +28,7 @@ namespace Echo.Mission
             }
 
             interactionController.Interacted += OnInteracted;
+            interactionController.InteractionStarted += OnInteractionStarted;
             missionManager.MissionCompleted += OnMissionCompleted;
         }
 
@@ -36,6 +37,7 @@ namespace Echo.Mission
             if (interactionController != null)
             {
                 interactionController.Interacted -= OnInteracted;
+                interactionController.InteractionStarted -= OnInteractionStarted;
             }
 
             if (missionManager != null)
@@ -46,7 +48,13 @@ namespace Echo.Mission
 
         private void OnInteracted(Interactable target)
         {
+            if (target is EnergyFragment) return;
             playerAnimator.PlayInteract();
+        }
+
+        private void OnInteractionStarted(Interactable target)
+        {
+            if (target is EnergyFragment fragment && !fragment.IsGuarded) playerAnimator.PlayPickup();
         }
 
         private void OnMissionCompleted()

@@ -1,4 +1,5 @@
 using UnityEngine;
+using Echo.Player;
 using UnityEngine.InputSystem;
 
 namespace Echo.CameraSystem
@@ -35,6 +36,8 @@ namespace Echo.CameraSystem
         [Header("Cursor")]
         [SerializeField] private bool lockCursorOnStart = true;
 
+        [SerializeField] private float gamepadLookSpeed = 140f;
+        private Vector2 stickLook;
         private float yaw;
         private float pitch;
         private float currentDistance;
@@ -44,6 +47,20 @@ namespace Echo.CameraSystem
         private bool inputEnabled = true;
 
         public float Yaw => yaw;
+        public bool FirstPerson { get; private set; }
+        private PlayerBow bow;
+        private Camera view;
+        private float normalFov;
+        private float shoulderBlend;
+        public bool ShoulderAimActive=>bow!=null&&bow.IsAiming&&!FirstPerson;
+        private SkinnedMeshRenderer[] bodyRenderers;
+        public void SetFirstPerson(bool value)
+        {
+            FirstPerson=value;
+            if(bodyRenderers==null && target!=null)bodyRenderers=target.GetComponentInParent<PlayerController>().GetComponentsInChildren<SkinnedMeshRenderer>();
+            if(bodyRenderers!=null)foreach(var r in bodyRenderers)r.shadowCastingMode=value?UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly:UnityEngine.Rendering.ShadowCastingMode.On;
+            if(target!=null){smoothedPivot=target.position;pivotVelocity=Vector3.zero;}
+        }
 
         private void Start()
         {
@@ -58,6 +75,7 @@ namespace Echo.CameraSystem
             pitch = Mathf.Clamp(initialPitch, minPitch, maxPitch);
             currentDistance = distance;
             smoothedPivot = target.position;
+            bow=target.GetComponentInParent<PlayerController>().GetComponent<PlayerBow>();view=GetComponent<Camera>();normalFov=view.fieldOfView;
 
             SetCursorLocked(lockCursorOnStart);
         }
@@ -65,6 +83,7 @@ namespace Echo.CameraSystem
         private void Update()
         {
             if (!inputEnabled) return;
+            if((Keyboard.current!=null&&Keyboard.current.vKey.wasPressedThisFrame)||(Gamepad.current!=null&&Gamepad.current.rightStickButton.wasPressedThisFrame))SetFirstPerson(!FirstPerson);
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
@@ -79,21 +98,36 @@ namespace Echo.CameraSystem
             if (inputEnabled && cursorLocked && Mouse.current != null)
             {
                 Vector2 delta = Mouse.current.delta.ReadValue();
-                yaw += delta.x * sensitivity;
-                pitch -= delta.y * sensitivity;
+                float aimScale=bow!=null&&bow.IsAiming?.65f:1f;
+                yaw += delta.x * sensitivity * aimScale;
+                pitch -= delta.y * sensitivity * aimScale;
                 pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
             }
 
+            Vector2 stick = inputEnabled && Gamepad.current != null ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
+            stickLook = Vector2.Lerp(stickLook, stick, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
+            if (inputEnabled) {
+                float aimScale=bow!=null&&bow.IsAiming?.65f:1f;
+                yaw += stickLook.x * gamepadLookSpeed * aimScale * Time.unscaledDeltaTime;
+                pitch = Mathf.Clamp(pitch - stickLook.y * gamepadLookSpeed * .75f * aimScale * Time.unscaledDeltaTime, minPitch, maxPitch);
+            }
             smoothedPivot = followSmoothTime > 0f
                 ? Vector3.SmoothDamp(smoothedPivot, target.position, ref pivotVelocity, followSmoothTime)
                 : target.position;
 
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+            bool aiming=bow!=null&&bow.IsAiming;
+            shoulderBlend=Mathf.MoveTowards(shoulderBlend,ShoulderAimActive?1:0,Time.unscaledDeltaTime*6);
+            if(view!=null)view.fieldOfView=Mathf.Lerp(view.fieldOfView,aiming?(FirstPerson?55:48):normalFov,1-Mathf.Exp(-10*Time.unscaledDeltaTime));
+            if(FirstPerson){transform.SetPositionAndRotation(target.GetComponentInParent<PlayerController>().transform.position+Vector3.up*1.65f,rotation);return;}
             Vector3 direction = rotation * Vector3.back;
 
-            float targetDistance = distance;
-            if (Physics.SphereCast(smoothedPivot, collisionRadius, direction, out RaycastHit hit,
-                    distance, collisionMask, QueryTriggerInteraction.Ignore))
+            Vector3 pivot=smoothedPivot;
+            if(shoulderBlend>.001f){Vector3 offset=(rotation*Vector3.right*.7f+Vector3.up*.12f)*shoulderBlend;if(Physics.SphereCast(pivot,collisionRadius,offset.normalized,out RaycastHit sideHit,offset.magnitude,collisionMask,QueryTriggerInteraction.Ignore))offset=offset.normalized*Mathf.Max(0,sideHit.distance-.05f);pivot+=offset;}
+            float desiredDistance=Mathf.Lerp(distance,3.1f,shoulderBlend);
+            float targetDistance = desiredDistance;
+            if (Physics.SphereCast(pivot, collisionRadius, direction, out RaycastHit hit,
+                    desiredDistance, collisionMask, QueryTriggerInteraction.Ignore))
             {
                 targetDistance = Mathf.Max(minDistance, hit.distance);
             }
@@ -103,7 +137,7 @@ namespace Echo.CameraSystem
                 ? targetDistance
                 : Mathf.MoveTowards(currentDistance, targetDistance, 10f * Time.deltaTime);
 
-            transform.SetPositionAndRotation(smoothedPivot + direction * currentDistance, rotation);
+            transform.SetPositionAndRotation(pivot + direction * currentDistance, rotation);
         }
 
         /// <summary>
@@ -115,9 +149,17 @@ namespace Echo.CameraSystem
             if (target == null) return;
 
             yaw = newYaw;
+            stickLook = Vector2.zero;
             smoothedPivot = target.position;
             pivotVelocity = Vector3.zero;
             currentDistance = distance;
+            shoulderBlend=0;
+        }
+
+        public void SnapTo(float newYaw, float newPitch)
+        {
+            pitch = Mathf.Clamp(newPitch, minPitch, maxPitch);
+            SnapTo(newYaw);
         }
 
         /// <summary>

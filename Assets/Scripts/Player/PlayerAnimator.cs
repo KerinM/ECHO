@@ -92,6 +92,22 @@ namespace Echo.Player
             if (enabled && availableParams.Contains(interactId)) animator.SetTrigger(interactId);
         }
 
+        /// <summary>Inicia el gesto antes de retirar el fragmento.</summary>
+        public void PlayPickup()
+        {
+            if (!enabled) return;
+            PlayerAttackAnimation pose = animator.GetComponent<PlayerAttackAnimation>();
+            if (pose != null && pose.enabled) { pose.BeginPickup(); return; }
+            int layer = animator.GetLayerIndex("UpperBody");
+            int state = Animator.StringToHash("UpperBody.Interact");
+            if (layer >= 0 && animator.HasState(layer, state))
+            {
+                if (availableParams.Contains(interactId)) animator.ResetTrigger(interactId);
+                animator.CrossFadeInFixedTime(state, 0.035f, layer, 0.12f);
+            }
+            else PlayInteract();
+        }
+
         /// <summary>Lanza la animación de victoria. Se usa en la etapa 2.</summary>
         public void PlayVictory()
         {

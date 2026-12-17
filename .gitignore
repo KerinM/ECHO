@@ -13,3 +13,4 @@
 *.suo
 .vs/
 .idea/
+tmp/

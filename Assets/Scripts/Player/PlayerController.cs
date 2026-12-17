@@ -19,6 +19,7 @@ namespace Echo.Player
         [SerializeField] private float runSpeed = 7f;
         [Tooltip("Unidades/segundo² para acelerar o frenar.")]
         [SerializeField] private float acceleration = 30f;
+        [SerializeField] private float deceleration = 24f;
         [Tooltip("Tiempo en segundos para girar hacia la dirección de movimiento.")]
         [SerializeField] private float rotationSmoothTime = 0.1f;
 
@@ -27,11 +28,21 @@ namespace Echo.Player
         [Tooltip("Pequeña fuerza hacia abajo para mantener al personaje pegado al suelo.")]
         [SerializeField] private float groundedStickForce = -2f;
 
+        [Header("Expansión: salto y estamina")]
+        [SerializeField] private PlayerVitals vitals;
+        [SerializeField] private bool jumpEnabled;
+        [SerializeField, Min(0.1f)] private float jumpHeight = 1.6f;
+        [SerializeField, Min(0f)] private float jumpStaminaCost = 12f;
+        public event System.Action Jumped;
+        public bool IsControlEnabled => controlEnabled;
+
         private CharacterController controller;
         private Vector3 horizontalVelocity;
         private float verticalVelocity;
         private float rotationVelocity;
         private bool controlEnabled = true;
+        private float lastGrounded = -10f;
+        private float jumpBufferedUntil = -10f;
 
         public bool IsGrounded => controller != null && controller.isGrounded;
         public bool IsRunning { get; private set; }
@@ -59,20 +70,50 @@ namespace Echo.Player
         private void Update()
         {
             Vector2 input = controlEnabled ? ReadMoveInput() : Vector2.zero;
-            IsRunning = controlEnabled && Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
+            IsRunning = controlEnabled && input.sqrMagnitude > 0.01f && PlayerInputReader.Sprint && (vitals == null || vitals.CanSprint);
 
             Vector3 moveDirection = GetCameraRelativeDirection(input);
             float speed = IsRunning ? runSpeed : walkSpeed;
             Vector3 targetVelocity = moveDirection * speed;
 
             horizontalVelocity = Vector3.MoveTowards(
-                horizontalVelocity, targetVelocity, acceleration * Time.deltaTime);
+                horizontalVelocity, targetVelocity, (input.sqrMagnitude < .01f ? deceleration : acceleration) * Time.deltaTime);
 
-            RotateTowards(moveDirection);
+            RotateTowards(horizontalVelocity);
             ApplyGravity();
+
+            if (controller.isGrounded) lastGrounded = Time.time;
+            if (controlEnabled && PlayerInputReader.Jump) jumpBufferedUntil = Time.time + 0.12f;
+            if (Time.time <= jumpBufferedUntil && TryJump()) jumpBufferedUntil = -10f;
 
             Vector3 velocity = horizontalVelocity + Vector3.up * verticalVelocity;
             controller.Move(velocity * Time.deltaTime);
+            if ((controller.collisionFlags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
+                verticalVelocity = 0f;
+            if (vitals != null)
+            {
+                Vector3 actualVelocity = controller.velocity;
+                actualVelocity.y = 0f;
+                vitals.SetSprinting(IsRunning && actualVelocity.sqrMagnitude > 0.09f);
+            }
+        }
+
+        public bool TryJump()
+        {
+            if (!jumpEnabled || !enabled || !controlEnabled || controller == null ||
+                !controller.enabled || (!controller.isGrounded && Time.time - lastGrounded > 0.1f) || verticalVelocity > 0.1f || gravity >= 0f)
+                return false;
+            if (vitals != null && !vitals.TrySpendStamina(jumpStaminaCost)) return false;
+            lastGrounded = -10f;
+            verticalVelocity = Mathf.Sqrt(-2f * gravity * jumpHeight);
+            Jumped?.Invoke();
+            return true;
+        }
+
+        private void OnDisable()
+        {
+            jumpBufferedUntil = -10f; lastGrounded = -10f; horizontalVelocity = Vector3.zero;
+            if (vitals != null) vitals.SetSprinting(false);
         }
 
         /// <summary>Activa o bloquea el control del jugador (viajes, pantalla de victoria...).</summary>
@@ -82,6 +123,10 @@ namespace Echo.Player
             if (!value)
             {
                 horizontalVelocity = Vector3.zero;
+                jumpBufferedUntil = -10f;
+                lastGrounded = -10f;
+                IsRunning = false;
+                if (vitals != null) vitals.SetSprinting(false);
             }
         }
 
@@ -99,22 +144,12 @@ namespace Echo.Player
             horizontalVelocity = Vector3.zero;
             verticalVelocity = groundedStickForce;
             rotationVelocity = 0f;
+            lastGrounded = -10f; jumpBufferedUntil = -10f;
         }
 
         private Vector2 ReadMoveInput()
         {
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard == null) return Vector2.zero;
-
-            float x = 0f;
-            float y = 0f;
-            if (keyboard.dKey.isPressed) x += 1f;
-            if (keyboard.aKey.isPressed) x -= 1f;
-            if (keyboard.wKey.isPressed) y += 1f;
-            if (keyboard.sKey.isPressed) y -= 1f;
-
-            Vector2 input = new Vector2(x, y);
-            return input.sqrMagnitude > 1f ? input.normalized : input;
+            return PlayerInputReader.Move;
         }
 
         private Vector3 GetCameraRelativeDirection(Vector2 input)

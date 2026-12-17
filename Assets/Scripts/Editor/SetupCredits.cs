@@ -14,7 +14,8 @@ namespace Echo.EditorTools
         private const string MenuName = "Setup Credits";
         private const string CreditsChildName = "CreditsText";
         private const string CreditsTextValue =
-            "Modelos Kenney (CC0) · Personaje y animaciones Mixamo · Texturas ambientCG (CC0) · Audio Kenney (CC0)";
+            "Modelos Kenney (CC0) · Personaje y animaciones Mixamo · Texturas ambientCG (CC0) · " +
+            "Audio: Kenney, Kilua Boy, TinyWorlds y Ted Kerr (CC0)";
         private const float FontSize = 12f;
 
         [MenuItem("Tools/ECHO/Setup Credits", false, 31)]

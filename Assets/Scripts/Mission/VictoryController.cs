@@ -30,6 +30,15 @@ namespace Echo.Mission
 
         private bool restarting;
 
+        private void Update()
+        {
+            if (victoryPanel != null && victoryPanel.activeInHierarchy && victoryGroup.alpha >= 0.99f &&
+                UnityEngine.InputSystem.Gamepad.current != null &&
+                UnityEngine.InputSystem.Gamepad.current.buttonSouth.wasPressedThisFrame) RestartLevel();
+        }
+
+        public event System.Action RestartRequested;
+
         private void Awake()
         {
             if (mission == null || player == null || cameraRig == null ||
@@ -99,6 +108,7 @@ namespace Echo.Mission
 
             restarting = true;
             restartButton.interactable = false;
+            RestartRequested?.Invoke();
             SceneManager.LoadScene(index);
         }
     }

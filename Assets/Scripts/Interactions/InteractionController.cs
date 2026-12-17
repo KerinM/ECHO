@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -21,6 +22,19 @@ namespace Echo.Interactions
         private const int BufferSize = 16;
         private readonly Collider[] hits = new Collider[BufferSize];
         private Interactable current;
+        private bool interactionEnabled = true;
+        private Coroutine pendingInteraction;
+
+        public void SetInteractionEnabled(bool value)
+        {
+            interactionEnabled = value;
+            if (!value) CancelPendingInteraction();
+            if (!value && current != null)
+            {
+                current = null;
+                FocusChanged?.Invoke(null);
+            }
+        }
 
         /// <summary>Interactable actualmente enfocado (puede ser null).</summary>
         public Interactable CurrentTarget => current;
@@ -30,6 +44,7 @@ namespace Echo.Interactions
 
         /// <summary>Se dispara después de que el jugador ejecuta una interacción válida (etapa 2).</summary>
         public event Action<Interactable> Interacted;
+        public event Action<Interactable> InteractionStarted;
 
         private void Awake()
         {
@@ -43,6 +58,7 @@ namespace Echo.Interactions
 
         private void OnDisable()
         {
+            CancelPendingInteraction();
             if (current != null)
             {
                 current = null;
@@ -52,6 +68,7 @@ namespace Echo.Interactions
 
         private void Update()
         {
+            if (!interactionEnabled) return;
             Interactable best = FindBestInteractable();
             if (best != current)
             {
@@ -59,11 +76,41 @@ namespace Echo.Interactions
                 FocusChanged?.Invoke(current);
             }
 
-            if (current != null && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            if (current != null && Echo.Player.PlayerInputReader.Interact)
             {
-                current.Interact(gameObject);
-                Interacted?.Invoke(current);
+                TryInteract(current);
             }
+        }
+
+        public bool TryInteract(Interactable target)
+        {
+            if (!isActiveAndEnabled || !interactionEnabled || pendingInteraction != null ||
+                target == null || !target.isActiveAndEnabled || !target.CanInteract(gameObject)) return false;
+            InteractionStarted?.Invoke(target);
+            if (target.PreparationSeconds > 0f)
+                pendingInteraction = StartCoroutine(CompletePreparedInteraction(target, target.PreparationSeconds));
+            else CompleteInteraction(target);
+            return true;
+        }
+
+        private IEnumerator CompletePreparedInteraction(Interactable target, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            pendingInteraction = null;
+            if (interactionEnabled && target != null && target.isActiveAndEnabled && target.CanInteract(gameObject))
+                CompleteInteraction(target);
+        }
+
+        private void CompleteInteraction(Interactable target)
+        {
+            target.Interact(gameObject);
+            Interacted?.Invoke(target);
+        }
+
+        private void CancelPendingInteraction()
+        {
+            if (pendingInteraction != null) StopCoroutine(pendingInteraction);
+            pendingInteraction = null;
         }
 
         private Interactable FindBestInteractable()

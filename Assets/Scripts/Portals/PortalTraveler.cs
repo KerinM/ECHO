@@ -39,6 +39,9 @@ namespace Echo.Portals
 
         public bool IsTraveling { get; private set; }
 
+        public event System.Action TravelStarted;
+        public event System.Action TravelCompleted;
+
         /// <summary>True si el jugador puede usar un portal ahora mismo.</summary>
         public bool CanTravel => !IsTraveling && Time.time >= nextAllowedTime;
 
@@ -72,6 +75,7 @@ namespace Echo.Portals
         {
             IsTraveling = true;
             player.SetControlEnabled(false);
+            TravelStarted?.Invoke();
 
             if (screenFader != null) yield return screenFader.FadeTo(1f, fadeOutDuration);
 
@@ -88,6 +92,7 @@ namespace Echo.Portals
             player.SetControlEnabled(true);
             IsTraveling = false;
             nextAllowedTime = Time.time + cooldownSeconds;
+            TravelCompleted?.Invoke();
         }
 
         /// <summary>

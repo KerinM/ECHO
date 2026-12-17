@@ -1,0 +1,22 @@
+ECHO: El Santuario del Tiempo - audio sources, imported 2026-11-28
+
+Music/Music.ogg
+Original: SunsetWalk.ogg
+Author: KiluaBoy / Kilua Boy
+https://opengameart.org/content/sunset-walk-ambient-quiet-sweet-loop
+License displayed by author: CC0 1.0
+
+Ambience/Ambience_Day.mp3
+Original: Forest_Ambience.mp3
+Author: TinyWorlds
+https://opengameart.org/content/forest-ambience
+License displayed by author: CC0 1.0
+
+Ambience/Ambience_Night.mp3
+Original: crickets_1.mp3
+Author/uploader: Wolfgang_; suggested credit: Ted Kerr
+https://opengameart.org/content/crickets-ambient-noise-loopable
+License displayed by author: CC0 1.0
+
+License reference: https://creativecommons.org/publicdomain/zero/1.0/
+Files copied unchanged except for project filenames. This note records provenance; it is not a separate license grant.

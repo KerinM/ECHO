@@ -1,4 +1,4 @@
-﻿using TMPro;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -46,7 +46,7 @@ namespace Echo.UI
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame)
+            if (Echo.Player.PlayerInputReader.Help)
             {
                 shown = !shown;
                 // Si se abre con H, se queda visible hasta que se vuelva a pulsar H.
